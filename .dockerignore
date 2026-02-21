@@ -1,0 +1,30 @@
+# Dépendances (réinstallées dans le conteneur)
+node_modules
+*/node_modules
+
+# Artéfacts de build
+frontend/dist
+backend/dist
+*/dist
+
+# Variables d'environnement
+.env
+.env.prod
+
+# Git
+.git
+.gitignore
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Coverage
+coverage
+*/coverage
