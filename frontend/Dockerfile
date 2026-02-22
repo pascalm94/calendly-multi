@@ -3,7 +3,7 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Copy workspace manifests
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY frontend/package.json frontend/tsconfig.json ./frontend/
 COPY shared/package.json shared/tsconfig.json ./shared/
 COPY backend/package.json ./backend/
@@ -24,9 +24,8 @@ FROM nginx:stable-alpine AS production
 # Copy static build output
 COPY --from=builder /app/frontend/dist /usr/share/nginx/html
 
-# Copy Nginx config template — l'image officielle traite les *.conf.template
-# via envsubst au démarrage (variable ${DOMAIN} injectée depuis l'environnement)
-COPY nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
+# Nginx config HTTP simple — Traefik gère le TLS en amont
+COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
-EXPOSE 80 443
+EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

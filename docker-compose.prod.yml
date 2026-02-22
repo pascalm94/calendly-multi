@@ -16,6 +16,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - internal
 
   # ── Redis ─────────────────────────────────────────────────────────────────
   redis:
@@ -29,6 +31,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - internal
 
   # ── Backend (Express API) ─────────────────────────────────────────────────
   backend:
@@ -46,44 +50,40 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    networks:
+      - internal
 
-  # ── Frontend (React + Nginx + SSL) ────────────────────────────────────────
+  # ── Frontend (React + Nginx) ───────────────────────────────────────────────
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     restart: unless-stopped
-    environment:
-      DOMAIN: ${DOMAIN}
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      # Certificats Let's Encrypt (lecture seule pour Nginx)
-      - certbot_certs:/etc/letsencrypt:ro
-      # Dossier webroot pour le renouvellement ACME
-      - certbot_www:/var/www/certbot:ro
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=n8n_n8n_network"
+      # Routeur HTTPS
+      - "traefik.http.routers.calendly.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.calendly.entrypoints=websecure"
+      - "traefik.http.routers.calendly.tls=true"
+      - "traefik.http.routers.calendly.tls.certresolver=mytlschallenge"
+      - "traefik.http.services.calendly.loadbalancer.server.port=80"
+      # Routeur HTTP → redirect HTTPS
+      - "traefik.http.routers.calendly-http.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.calendly-http.entrypoints=web"
+      - "traefik.http.routers.calendly-http.middlewares=redirect-to-https"
     depends_on:
       - backend
-
-  # ── Certbot (renouvellement automatique toutes les 12h) ───────────────────
-  certbot:
-    image: certbot/certbot
-    volumes:
-      - certbot_certs:/etc/letsencrypt
-      - certbot_www:/var/www/certbot
-    # Tourne en boucle, tente le renouvellement toutes les 12h
-    entrypoint: >
-      /bin/sh -c "trap exit TERM;
-      while :; do
-        certbot renew --webroot -w /var/www/certbot --quiet;
-        sleep 12h & wait $${!};
-      done"
-    depends_on:
-      - frontend
+    networks:
+      - n8n_n8n_network
+      - internal
 
 volumes:
   postgres_data:
   redis_data:
-  certbot_certs:
-  certbot_www:
+
+networks:
+  n8n_n8n_network:
+    external: true
+  internal:
+    driver: bridge
