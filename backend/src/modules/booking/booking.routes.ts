@@ -13,6 +13,8 @@ const bookingLimiter = rateLimit({
 
 // Public routes
 router.get("/slots/:username", bookingController.getAvailableSlots);
+router.get("/availability/:username", bookingController.getAvailabilityDays);
+router.get("/month-full/:username", bookingController.getMonthFullDates);
 router.post("/", bookingLimiter, bookingController.createBooking);
 
 // Protected routes

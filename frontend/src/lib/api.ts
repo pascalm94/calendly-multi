@@ -71,7 +71,6 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         useAuthStore.getState().clearAuth();
-        window.location.href = "/login";
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -93,6 +92,8 @@ export const authApi = {
         { withCredentials: true }
       )
       .then((r) => r.data.data),
+  updateUsername: (username: string) =>
+    api.patch<ApiResponse<User>>("/auth/me", { username }).then((r) => r.data.data),
 };
 
 export const calendarApi = {
@@ -102,15 +103,15 @@ export const calendarApi = {
       .then((r) => r.data.data),
   listGoogle: () =>
     api
-      .get<ApiResponse<CalendarConnection[]>>("/calendars/google")
+      .get<ApiResponse<{ id: string | null; summary: string | null; backgroundColor: string | null; primary: boolean }[]>>("/calendars/google")
       .then((r) => r.data.data),
-  add: (calendarId: string) =>
+  add: (googleCalendarId: string, calendarName: string, color?: string) =>
     api
-      .post<ApiResponse<CalendarConnection>>("/calendars", { googleCalendarId: calendarId })
+      .post<ApiResponse<CalendarConnection>>("/calendars", { googleCalendarId, calendarName, color })
       .then((r) => r.data.data),
-  toggle: (id: string) =>
+  toggle: (id: string, isActive: boolean) =>
     api
-      .patch<ApiResponse<CalendarConnection>>(`/calendars/${id}/toggle`)
+      .patch<ApiResponse<CalendarConnection>>(`/calendars/${id}/toggle`, { isActive })
       .then((r) => r.data.data),
   disconnect: (id: string) => api.delete(`/calendars/${id}`),
 };
@@ -120,15 +121,24 @@ export const availabilityApi = {
     api
       .get<ApiResponse<AvailabilityRule[]>>("/calendars/availability")
       .then((r) => r.data.data),
-  save: (rules: Omit<AvailabilityRule, "id" | "userId">[]) =>
+  save: (rules: Omit<AvailabilityRule, "id" | "userId">[], duration?: number) =>
     api
-      .put<ApiResponse<AvailabilityRule[]>>("/calendars/availability", { rules })
+      .put<ApiResponse<AvailabilityRule[]>>("/calendars/availability", { rules, duration })
       .then((r) => r.data.data),
   getSlots: (username: string, date: string) =>
     api
-      .get<ApiResponse<TimeSlot[]>>(`/bookings/slots/${username}`, {
-        params: { date },
-      })
+      .get<ApiResponse<{ user: { name: string; username: string; timezone: string }; slots: TimeSlot[] }>>(
+        `/bookings/slots/${username}`,
+        { params: { date } }
+      )
+      .then((r) => r.data.data.slots),
+  getPublicDays: (username: string) =>
+    api
+      .get<ApiResponse<{ days: number[]; meetingDuration: number }>>(`/bookings/availability/${username}`)
+      .then((r) => r.data.data),
+  getMonthFullDates: (username: string, month: string) =>
+    api
+      .get<ApiResponse<string[]>>(`/bookings/month-full/${username}`, { params: { month } })
       .then((r) => r.data.data),
 };
 

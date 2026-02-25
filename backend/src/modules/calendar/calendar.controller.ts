@@ -13,11 +13,16 @@ const toggleCalendarSchema = z.object({
   isActive: z.boolean(),
 });
 
-const setAvailabilitySchema = z.object({
+const availabilityRuleSchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
   endTime: z.string().regex(/^\d{2}:\d{2}$/),
   isActive: z.boolean().optional(),
+});
+
+const setAvailabilitySchema = z.object({
+  rules: z.array(availabilityRuleSchema).min(1),
+  duration: z.number().int().min(15).max(120).optional(),
 });
 
 export async function getCalendars(req: AuthRequest, res: Response) {
@@ -97,6 +102,17 @@ export async function setAvailability(req: AuthRequest, res: Response) {
     res.status(400).json({ message: "Invalid request", errors: parsed.error.flatten().fieldErrors });
     return;
   }
-  const rule = await calendarService.upsertAvailabilityRule(req.userId!, parsed.data);
-  res.json({ data: rule });
+  const ops: Promise<any>[] = [
+    Promise.all(
+      parsed.data.rules.map((rule) =>
+        calendarService.upsertAvailabilityRule(req.userId!, rule)
+      )
+    ),
+  ];
+  if (parsed.data.duration !== undefined) {
+    ops.push(calendarService.updateMeetingDuration(req.userId!, parsed.data.duration));
+  }
+  ops.push(calendarService.invalidateSlotsCacheForUser(req.userId!));
+  const [rules] = await Promise.all(ops);
+  res.json({ data: rules });
 }

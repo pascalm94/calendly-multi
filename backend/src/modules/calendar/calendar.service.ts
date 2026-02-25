@@ -75,6 +75,10 @@ export async function getAvailabilityRules(userId: string) {
   });
 }
 
+export async function updateMeetingDuration(userId: string, duration: number) {
+  return prisma.user.update({ where: { id: userId }, data: { meetingDuration: duration } });
+}
+
 export async function upsertAvailabilityRule(
   userId: string,
   data: { dayOfWeek: number; startTime: string; endTime: string; isActive?: boolean },
@@ -93,7 +97,38 @@ export interface TimeSlot {
   end: string;   // ISO string
 }
 
-async function fetchGoogleEvents(
+/**
+ * Convert a "YYYY-MM-DD" + "HH:MM" expressed in a given timezone to a UTC Date.
+ * Works by finding the UTC instant that displays as (HH:MM) in the target timezone.
+ */
+export function zonedToUtc(dateStr: string, timeStr: string, timezone: string): Date {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const [hours, minutes] = timeStr.split(":").map(Number);
+
+  // Provisional: treat the local time naively as UTC
+  const provisional = new Date(Date.UTC(year, month - 1, day, hours, minutes, 0));
+
+  // Ask Intl what hour/minute this UTC instant shows in the target timezone
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(provisional);
+
+  const shownH = parseInt(parts.find((p) => p.type === "hour")!.value);
+  const shownM = parseInt(parts.find((p) => p.type === "minute")!.value);
+
+  // Correction: shift provisional so the timezone shows the desired (hours, minutes)
+  let diffMin = (hours * 60 + minutes) - (shownH * 60 + shownM);
+  // Handle midnight wrap-around (e.g. 23:00 shown vs 00:00 target)
+  if (diffMin > 720) diffMin -= 1440;
+  if (diffMin < -720) diffMin += 1440;
+
+  return new Date(provisional.getTime() + diffMin * 60_000);
+}
+
+export async function fetchGoogleEvents(
   userId: string,
   timeMin: Date,
   timeMax: Date,
@@ -149,8 +184,7 @@ export async function invalidateSlotsCacheForUser(userId: string) {
 export async function getAvailableSlots(
   username: string,
   date: string,
-  durationMinutes: number = 30,
-): Promise<{ user: { name: string; username: string; timezone: string }; slots: TimeSlot[] } | null> {
+): Promise<{ user: { name: string; username: string; timezone: string; meetingDuration: number }; slots: TimeSlot[] } | null> {
   // Check Redis cache first
   const cacheKey = `slots:${username}:${date}`;
   const cached = await redis.get(cacheKey);
@@ -165,26 +199,23 @@ export async function getAvailableSlots(
 
   if (!user) return null;
 
-  const targetDate = new Date(date + "T00:00:00");
-  const dayOfWeek = targetDate.getDay(); // 0=Sun, 6=Sat
+  const durationMinutes = user.meetingDuration;
+  const userInfo = { name: user.name, username: user.username, timezone: user.timezone, meetingDuration: durationMinutes };
+
+  // Use noon UTC to get the day-of-week safely regardless of server timezone
+  const dayOfWeek = new Date(date + "T12:00:00Z").getDay(); // 0=Sun, 6=Sat
 
   // Find availability rule for this day
   const rule = user.availabilityRules.find((r) => r.dayOfWeek === dayOfWeek);
   if (!rule) {
-    const result = { user: { name: user.name, username: user.username, timezone: user.timezone }, slots: [] };
+    const result = { user: userInfo, slots: [] };
     await redis.set(cacheKey, JSON.stringify(result), "EX", SLOTS_CACHE_TTL);
     return result;
   }
 
-  // Build the window from the rule
-  const [startH, startM] = rule.startTime.split(":").map(Number);
-  const [endH, endM] = rule.endTime.split(":").map(Number);
-
-  const dayStart = new Date(targetDate);
-  dayStart.setHours(startH, startM, 0, 0);
-
-  const dayEnd = new Date(targetDate);
-  dayEnd.setHours(endH, endM, 0, 0);
+  // Build the window from the rule, interpreting times in the user's timezone
+  const dayStart = zonedToUtc(date, rule.startTime, user.timezone);
+  const dayEnd = zonedToUtc(date, rule.endTime, user.timezone);
 
   // Fetch busy events from Google Calendar
   let busySlots: { start: Date; end: Date }[] = [];
@@ -218,14 +249,24 @@ export async function getAvailableSlots(
   // Sort busy slots
   busySlots.sort((a, b) => a.start.getTime() - b.start.getTime());
 
-  // Generate available slots
+  // Generate slots starting at the top of each hour within the availability window
   const slots: TimeSlot[] = [];
-  let cursor = dayStart.getTime();
-  const slotDuration = durationMinutes * 60 * 1000;
+  const slotDurationMs = durationMinutes * 60 * 1000;
+  const hourMs = 60 * 60 * 1000;
 
-  while (cursor + slotDuration <= dayEnd.getTime()) {
+  // Round cursor up to the next whole hour at or after dayStart
+  const firstSlot = new Date(dayStart);
+  if (firstSlot.getMinutes() !== 0 || firstSlot.getSeconds() !== 0) {
+    firstSlot.setHours(firstSlot.getHours() + 1, 0, 0, 0);
+  } else {
+    firstSlot.setSeconds(0, 0);
+  }
+
+  let cursor = firstSlot.getTime();
+
+  while (cursor + slotDurationMs <= dayEnd.getTime()) {
     const slotStart = cursor;
-    const slotEnd = cursor + slotDuration;
+    const slotEnd = cursor + slotDurationMs;
 
     const isBusy = busySlots.some(
       (busy) => slotStart < busy.end.getTime() && slotEnd > busy.start.getTime(),
@@ -238,10 +279,10 @@ export async function getAvailableSlots(
       });
     }
 
-    cursor += slotDuration;
+    cursor += hourMs;
   }
 
-  const result = { user: { name: user.name, username: user.username, timezone: user.timezone }, slots };
+  const result = { user: userInfo, slots };
   await redis.set(cacheKey, JSON.stringify(result), "EX", SLOTS_CACHE_TTL);
   return result;
 }

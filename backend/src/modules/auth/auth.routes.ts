@@ -17,5 +17,6 @@ router.post("/exchange", authController.exchange);
 router.post("/refresh", refreshLimiter, authController.refreshToken);
 router.post("/logout", authController.logout);
 router.get("/me", authMiddleware, authController.getProfile);
+router.patch("/me", authMiddleware, authController.updateProfile);
 
 export default router;

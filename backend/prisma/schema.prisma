@@ -17,6 +17,7 @@ model User {
   googleRefreshToken String?
   tokenExpiresAt     DateTime?
   timezone           String              @default("Europe/Paris")
+  meetingDuration    Int                 @default(30)
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 

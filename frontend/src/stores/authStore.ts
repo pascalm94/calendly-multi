@@ -8,6 +8,7 @@ export interface User {
   username: string;
   avatarUrl?: string;
   timezone: string;
+  meetingDuration: number;
 }
 
 interface AuthState {
@@ -19,6 +20,7 @@ interface AuthState {
   clearAuth: () => void;
   setLoading: (loading: boolean) => void;
   setAccessToken: (token: string) => void;
+  updateUser: (updates: Partial<User>) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -39,6 +41,8 @@ export const useAuthStore = create<AuthState>()(
         }),
       setLoading: (isLoading) => set({ isLoading }),
       setAccessToken: (accessToken) => set({ accessToken }),
+      updateUser: (updates) =>
+        set((state) => ({ user: state.user ? { ...state.user, ...updates } : null })),
     }),
     {
       name: "calendly-auth",

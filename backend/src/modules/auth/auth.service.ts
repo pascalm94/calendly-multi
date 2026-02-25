@@ -198,6 +198,21 @@ export async function findRefreshToken(token: string) {
   return prisma.refreshToken.findUnique({ where: { token } });
 }
 
+export async function updateUsername(userId: string, newUsername: string) {
+  if (!/^[a-zA-Z0-9_-]{3,30}$/.test(newUsername)) {
+    const err = new Error("Username must be 3–30 characters: letters, numbers, hyphens, underscores");
+    (err as any).status = 400;
+    throw err;
+  }
+  const existing = await prisma.user.findUnique({ where: { username: newUsername } });
+  if (existing && existing.id !== userId) {
+    const err = new Error("Username already taken");
+    (err as any).status = 409;
+    throw err;
+  }
+  return prisma.user.update({ where: { id: userId }, data: { username: newUsername } });
+}
+
 export function decryptGoogleTokens(user: {
   googleAccessToken: string | null;
   googleRefreshToken: string | null;

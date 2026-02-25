@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import clsx from "clsx";
 import { availabilityApi } from "../lib/api";
+import { useAuth } from "../hooks/useAuth";
+import { useAuthStore } from "../stores/authStore";
 import LoadingSpinner from "../components/LoadingSpinner";
 import type { AvailabilityRule } from "../types";
 
@@ -46,12 +48,21 @@ const DEFAULT_DAYS: DayConfig[] = DAYS.map((_, i) => ({
 
 export default function Availability() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const updateUser = useAuthStore((s) => s.updateUser);
   const [days, setDays] = useState<DayConfig[]>(DEFAULT_DAYS);
   const [timezone, setTimezone] = useState(
     Intl.DateTimeFormat().resolvedOptions().timeZone
   );
   const [duration, setDuration] = useState(30);
   const [hasChanges, setHasChanges] = useState(false);
+
+  // Initialise la durée depuis le profil utilisateur
+  useEffect(() => {
+    if (user?.meetingDuration) {
+      setDuration(user.meetingDuration);
+    }
+  }, [user?.meetingDuration]);
 
   const {
     data: rules,
@@ -85,9 +96,10 @@ export default function Availability() {
   }, [rules]);
 
   const saveMutation = useMutation({
-    mutationFn: (rulesPayload: Omit<AvailabilityRule, "id" | "userId">[]) =>
-      availabilityApi.save(rulesPayload),
-    onSuccess: () => {
+    mutationFn: ({ rules, dur }: { rules: Omit<AvailabilityRule, "id" | "userId">[]; dur: number }) =>
+      availabilityApi.save(rules, dur),
+    onSuccess: (_, { dur }) => {
+      updateUser({ meetingDuration: dur });
       queryClient.invalidateQueries({ queryKey: ["availability"] });
       toast.success("Availability saved");
       setHasChanges(false);
@@ -105,7 +117,7 @@ export default function Availability() {
   };
 
   const handleSave = () => {
-    saveMutation.mutate(days);
+    saveMutation.mutate({ rules: days, dur: duration });
   };
 
   if (isLoading) {

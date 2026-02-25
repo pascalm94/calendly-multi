@@ -5,6 +5,7 @@ export interface User {
   username: string;
   avatarUrl?: string;
   timezone: string;
+  meetingDuration: number;
   createdAt: string;
   updatedAt: string;
 }

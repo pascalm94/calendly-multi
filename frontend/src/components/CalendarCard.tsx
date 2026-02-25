@@ -2,7 +2,7 @@ import type { CalendarConnection } from "../types";
 
 interface CalendarCardProps {
   calendar: CalendarConnection;
-  onToggle: (id: string) => void;
+  onToggle: (id: string, isActive: boolean) => void;
   onDisconnect: (id: string) => void;
   isToggling?: boolean;
   isDisconnecting?: boolean;
@@ -35,7 +35,7 @@ export default function CalendarCard({
 
         <div className="flex items-center gap-3 ml-4 flex-shrink-0">
           <button
-            onClick={() => onToggle(calendar.id)}
+            onClick={() => onToggle(calendar.id, !calendar.isActive)}
             disabled={isToggling}
             className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
             style={{

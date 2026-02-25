@@ -21,10 +21,25 @@ export default function Calendars() {
   });
 
   const syncMutation = useMutation({
-    mutationFn: calendarApi.listGoogle,
-    onSuccess: () => {
+    mutationFn: async () => {
+      const googleCals = await calendarApi.listGoogle();
+      const existingIds = new Set((calendars || []).map((c) => c.googleCalendarId));
+      const toAdd = googleCals.filter((gc) => gc.id && !existingIds.has(gc.id));
+      let added = 0;
+      for (const cal of toAdd) {
+        if ((calendars?.length || 0) + added >= MAX_CALENDARS) break;
+        await calendarApi.add(
+          cal.id!,
+          cal.summary || "My Calendar",
+          cal.backgroundColor || undefined
+        );
+        added++;
+      }
+      return added;
+    },
+    onSuccess: (added) => {
       queryClient.invalidateQueries({ queryKey: ["calendars"] });
-      toast.success("Calendars synced");
+      toast.success(added > 0 ? `${added} calendar(s) added` : "Calendars already up to date");
     },
     onError: () => {
       toast.error("Failed to sync calendars");
@@ -32,8 +47,8 @@ export default function Calendars() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: ({ id }: { id: string }) =>
-      calendarApi.toggle(id),
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      calendarApi.toggle(id, isActive),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendars"] });
     },
@@ -130,8 +145,8 @@ export default function Calendars() {
             <CalendarCard
               key={cal.id}
               calendar={cal}
-              onToggle={(id) =>
-                toggleMutation.mutate({ id })
+              onToggle={(id, isActive) =>
+                toggleMutation.mutate({ id, isActive })
               }
               onDisconnect={(id) => disconnectMutation.mutate(id)}
               isToggling={toggleMutation.isPending}

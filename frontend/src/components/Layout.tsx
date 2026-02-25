@@ -34,7 +34,7 @@ const NAV_ITEMS = [
   },
 ];
 
-const PUBLIC_PATHS = ["/login", "/book"];
+const PUBLIC_PATHS = ["/login", "/book", "/auth"];
 
 export default function Layout() {
   const { user, isAuthenticated, isLoading, logout } = useAuth();
@@ -46,7 +46,7 @@ export default function Layout() {
 
   if (isLoading && !isPublicPath) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -58,7 +58,7 @@ export default function Layout() {
 
   if (isPublicPath) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-slate-50">
         <Toaster position="top-right" />
         <Outlet />
       </div>
@@ -66,25 +66,29 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       <Toaster position="top-right" />
 
       {/* Mobile header */}
-      <header className="lg:hidden bg-white border-b border-gray-200 px-4 py-3">
+      <header className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold text-blue-500">CalendlyMulti</span>
+          <div className="flex items-center gap-2">
+            <div className="h-7 w-7 rounded-lg bg-indigo-600 flex items-center justify-center">
+              <svg className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+              </svg>
+            </div>
+            <span className="text-base font-semibold text-slate-800">Book a Meeting</span>
+          </div>
           <div className="flex items-center gap-3">
-            {user?.avatarUrl && (
-              <img
-                src={user.avatarUrl}
-                alt={user.name}
-                className="h-8 w-8 rounded-full"
-              />
+            {user?.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.name} className="h-8 w-8 rounded-full ring-2 ring-slate-200" />
+            ) : (
+              <div className="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-semibold text-sm">
+                {user?.name?.charAt(0) || "?"}
+              </div>
             )}
-            <button
-              onClick={logout}
-              className="text-sm text-gray-500 hover:text-gray-700"
-            >
+            <button onClick={logout} className="text-sm text-slate-500 hover:text-slate-700">
               Logout
             </button>
           </div>
@@ -98,8 +102,8 @@ export default function Layout() {
                 clsx(
                   "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors",
                   isActive
-                    ? "bg-blue-50 text-blue-600"
-                    : "text-gray-600 hover:bg-gray-100"
+                    ? "bg-indigo-50 text-indigo-600"
+                    : "text-slate-600 hover:bg-slate-100"
                 )
               }
             >
@@ -112,24 +116,33 @@ export default function Layout() {
 
       <div className="flex">
         {/* Desktop sidebar */}
-        <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-gray-200">
-          <div className="p-6">
-            <span className="text-xl font-bold text-blue-500">
-              CalendlyMulti
-            </span>
+        <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 shadow-sm">
+          {/* Logo */}
+          <div className="p-6 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm">
+                <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Book a Meeting</p>
+                <p className="text-xs text-slate-400">Scheduling made easy</p>
+              </div>
+            </div>
           </div>
 
-          <nav className="flex-1 px-3 space-y-1">
+          <nav className="flex-1 px-3 py-4 space-y-0.5">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   clsx(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                    "flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all",
                     isActive
-                      ? "bg-blue-50 text-blue-600"
-                      : "text-gray-600 hover:bg-gray-100"
+                      ? "bg-indigo-50 text-indigo-600"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   )
                 }
               >
@@ -139,31 +152,26 @@ export default function Layout() {
             ))}
           </nav>
 
-          <div className="p-4 border-t border-gray-200">
-            <div className="flex items-center gap-3">
+          {/* User profile */}
+          <div className="p-4 border-t border-slate-100">
+            <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors">
               {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.name}
-                  className="h-9 w-9 rounded-full"
-                />
+                <img src={user.avatarUrl} alt={user.name} className="h-9 w-9 rounded-full ring-2 ring-slate-200 flex-shrink-0" />
               ) : (
-                <div className="h-9 w-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-semibold text-sm">
+                <div className="h-9 w-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 font-semibold text-sm flex-shrink-0">
                   {user?.name?.charAt(0) || "?"}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {user?.name}
-                </p>
-                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                <p className="text-sm font-medium text-slate-900 truncate">{user?.name}</p>
+                <p className="text-xs text-slate-400 truncate">{user?.email}</p>
               </div>
               <button
                 onClick={logout}
-                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-md hover:bg-gray-100"
+                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors flex-shrink-0"
                 title="Logout"
               >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
                 </svg>
               </button>

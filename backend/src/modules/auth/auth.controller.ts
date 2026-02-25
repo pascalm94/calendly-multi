@@ -99,3 +99,26 @@ export async function logout(req: Request, res: Response) {
   res.clearCookie("refresh_token", COOKIE_OPTIONS);
   res.json({ message: "Logged out successfully" });
 }
+
+export async function updateProfile(req: AuthRequest, res: Response) {
+  if (!req.userId) {
+    res.status(401).json({ message: "Not authenticated" });
+    return;
+  }
+  const { username } = req.body;
+  if (!username || typeof username !== "string") {
+    res.status(400).json({ message: "Username is required" });
+    return;
+  }
+  try {
+    const user = await authService.updateUsername(req.userId, username);
+    const { googleAccessToken, googleRefreshToken, tokenExpiresAt, ...profile } = user;
+    res.json({ data: profile });
+  } catch (error) {
+    if (error instanceof Error && (error as any).status) {
+      res.status((error as any).status).json({ message: error.message });
+      return;
+    }
+    throw error;
+  }
+}

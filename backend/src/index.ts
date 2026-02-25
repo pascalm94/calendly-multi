@@ -2,7 +2,6 @@ import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
-import rateLimit from "express-rate-limit";
 
 import authRoutes from "./modules/auth/auth.routes";
 import calendarRoutes from "./modules/calendar/calendar.routes";
@@ -13,18 +12,13 @@ const app = express();
 const port = parseInt(process.env.BACKEND_PORT || "3001", 10);
 const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 
+// Nécessaire pour les rate limiters derrière Traefik + Nginx
+app.set("trust proxy", 1);
+
 app.use(helmet());
 app.use(cors({ origin: frontendUrl, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
-
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 100,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-app.use(limiter);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/calendars", calendarRoutes);
