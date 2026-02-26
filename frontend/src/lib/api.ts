@@ -134,7 +134,7 @@ export const availabilityApi = {
       .then((r) => r.data.data.slots),
   getPublicDays: (username: string) =>
     api
-      .get<ApiResponse<{ days: number[]; meetingDuration: number }>>(`/bookings/availability/${username}`)
+      .get<ApiResponse<{ days: number[]; meetingDuration: number; name: string; avatarUrl: string | null }>>(`/bookings/availability/${username}`)
       .then((r) => r.data.data),
   getMonthFullDates: (username: string, month: string) =>
     api

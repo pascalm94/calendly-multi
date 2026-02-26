@@ -99,7 +99,7 @@ export async function getAvailabilityDays(req: Request, res: Response) {
     where: { userId: user.id, isActive: true },
     select: { dayOfWeek: true },
   });
-  res.json({ data: { days: rules.map((r) => r.dayOfWeek), meetingDuration: user.meetingDuration } });
+  res.json({ data: { days: rules.map((r) => r.dayOfWeek), meetingDuration: user.meetingDuration, name: user.name, avatarUrl: user.avatarUrl } });
 }
 
 export async function getMonthFullDates(req: Request, res: Response) {

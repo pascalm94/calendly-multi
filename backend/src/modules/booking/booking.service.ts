@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { prisma } from "../../lib/prisma";
 import { getAuthenticatedClient } from "../../lib/google";
 import { getAvailableSlots as calendarGetSlots, invalidateSlotsCacheForUser } from "../calendar/calendar.service";
+import { sendBookingConfirmationEmails } from "../email/email.service";
 import { v4 as uuidv4 } from "uuid";
 
 export async function getUserBookings(userId: string) {
@@ -88,6 +89,23 @@ export async function createBooking(data: {
 
   // Invalidate slots cache after booking creation
   await invalidateSlotsCacheForUser(data.userId);
+
+  // Send confirmation emails (fire-and-forget)
+  sendBookingConfirmationEmails({
+    userId: data.userId,
+    hostName: user.name,
+    hostEmail: user.email,
+    guestName: data.guestName,
+    guestEmail: data.guestEmail,
+    startTime: data.startTime,
+    endTime: data.endTime,
+    duration: data.duration,
+    timezone: data.timezone,
+    meetLink,
+    notes: data.notes,
+  }).catch((err) => {
+    console.error("Failed to send booking confirmation emails:", err);
+  });
 
   return booking;
 }

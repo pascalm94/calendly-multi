@@ -59,6 +59,8 @@ export default function PublicBooking() {
 
   const availableDays = publicInfo?.days;
   const meetingDuration = publicInfo?.meetingDuration ?? 30;
+  const hostName = publicInfo?.name ?? username;
+  const hostAvatarUrl = publicInfo?.avatarUrl ?? "/portrait.png";
 
   const { data: fullDatesData } = useQuery({
     queryKey: ["month-full", username, monthStr],
@@ -240,9 +242,9 @@ export default function PublicBooking() {
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="text-center mb-6">
-            <img src="/portrait.png" alt={username} className="h-16 w-16 rounded-full object-cover mx-auto mb-3 ring-4 ring-white shadow-md" />
+            <img src={hostAvatarUrl} alt={hostName} className="h-16 w-16 rounded-full object-cover mx-auto mb-3 ring-4 ring-white shadow-md" />
             <h1 className="text-xl font-bold text-slate-900">Book a Meeting</h1>
-            <p className="text-sm text-slate-500 mt-0.5">with <span className="font-medium text-indigo-600">{username}</span></p>
+            <p className="text-sm text-slate-500 mt-0.5">with <span className="font-medium text-indigo-600">{hostName}</span></p>
           </div>
 
           <div className="bg-white rounded-2xl shadow-md border border-slate-100 p-6">
@@ -328,13 +330,13 @@ export default function PublicBooking() {
       {/* Header */}
       <div className="text-center mb-8">
         <img
-          src="/portrait.png"
-          alt={username}
+          src={hostAvatarUrl}
+          alt={hostName}
           className="h-20 w-20 rounded-full object-cover mx-auto mb-4 ring-4 ring-white shadow-lg"
         />
-        <p className="text-sm text-slate-500 mb-1">{username}'s Booking Page</p>
+        <p className="text-sm text-slate-500 mb-1">{hostName}'s Booking Page</p>
         <h1 className="text-3xl font-bold text-slate-900">Book a Meeting</h1>
-        <p className="text-slate-500 mt-1">with <span className="font-medium text-indigo-600">{username}</span></p>
+        <p className="text-slate-500 mt-1">with <span className="font-medium text-indigo-600">{hostName}</span></p>
       </div>
 
       {/* Main card */}
@@ -345,7 +347,7 @@ export default function PublicBooking() {
           <div className="p-6 lg:p-8">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">Meeting details</h2>
             <p className="text-sm text-slate-600 mb-6">
-              A {meetingDuration}-minute meeting with {username}.
+              A {meetingDuration}-minute meeting with {hostName}.
             </p>
 
             <div className="space-y-4">
